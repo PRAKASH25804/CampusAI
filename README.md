@@ -10,9 +10,10 @@ An AI-powered academic assistant that helps students with resume analysis, inter
 
 ---
 
-## 🌐 Live Demo
+## 🌐 Live Demo & Walkthrough
 
-https://campus-ai-one.vercel.app
+- **Web App**: https://campus-ai-one.vercel.app
+- **Video Walkthrough**: https://youtu.be/SuLYujkhR8E
 
 ---
 
