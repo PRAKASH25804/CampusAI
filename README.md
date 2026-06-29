@@ -1,113 +1,180 @@
-# CampusAI - Academic & Career AI Assistant
+# 🎓 CampusAI
 
-CampusAI is a production-ready, full-stack AI academic and placement career assistant for college students. It helps them manage coursework, optimize resumes for Applicant Tracking Systems (ATS), simulate live technical/behavioral mock interviews with grades, and generate daily hourly study calendars.
+An AI-powered academic assistant that helps students with resume analysis, interview preparation, AI chat, and personalized study planning.
 
-Built for the **AWS + Vercel Hackathon**, the application uses a high-performance **Vercel v0-style glassmorphism dark theme** and is fully optimized for Vercel deployment and AWS cloud storage.
-
----
-
-## 🛠️ Built With
-
-- **Framework**: Next.js 16.2.9 (App Router)
-- **Frontend Engine**: React 19, TypeScript, Tailwind CSS v4, Framer Motion (micro-animations)
-- **AI Streaming**: Vercel AI SDK (`@ai-sdk/react` & `@ai-sdk/google`)
-- **Intelligence Model**: Google Gemini 1.5 Flash
-- **Session Auth**: NextAuth.js (Credentials JWT strategy with secure HTTP-only cookies)
-- **Database Backend**: AWS DynamoDB (Single-table architecture via `@aws-sdk/client-dynamodb`)
-- **Deployment Platform**: Vercel Serverless & Edge
+![Next.js](https://img.shields.io/badge/Next.js-16-black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)
+![AWS DynamoDB](https://img.shields.io/badge/AWS-DynamoDB-orange)
+![Gemini](https://img.shields.io/badge/Google-Gemini-blue)
+![License](https://img.shields.io/badge/License-MIT-green)
 
 ---
 
-## 🏗️ Architecture & Data Flow
+## 🌐 Live Demo
 
-```
-User (Browser)
-   │
-   │ (HTTP-only Session Cookie Verification)
-   ▼
-Next.js Frontend (React Server & Client Components)
-   │
-   ├──► NextAuth Session Validator & SignUp/SignIn APIs
-   │
-   ├──► Vercel AI SDK ──► Google Gemini API (Streaming Completions)
-   │
-   └──► AWS SDK v3 ─────► AWS DynamoDB (Single-table data persistence)
-```
+https://campus-ai-one.vercel.app
 
 ---
 
-## 💾 AWS DynamoDB Single-Table Design Schema
+## ✨ Features
 
-CampusAI uses a single DynamoDB table (configured via `AWS_DYNAMODB_TABLE_NAME`) to store all application data efficiently.
-
-| Entity Type | Partition Key (`PK`) | Sort Key (`SK`) | Attributes |
-| :--- | :--- | :--- | :--- |
-| **User** | `USER#<email>` | `METADATA` | `id`, `name`, `email`, `passwordHash`, `createdAt` |
-| **Chat Session** | `USER#<userId>` | `CHAT#<sessionId>` | `id`, `title`, `messages` (list), `createdAt`, `updatedAt` |
-| **Resume Report** | `USER#<userId>` | `RESUME#<reportId>` | `id`, `fileName`, `uploadedAt`, `atsScore`, `missingSkills` (list), `improvements` (list), `targetRole` |
-| **Mock Interview** | `USER#<userId>` | `INTERVIEW#<sessionId>` | `id`, `role`, `questions` (list: Qs, user answers, feedback, scores, models), `createdAt`, `status` |
-| **Study Plan** | `USER#<userId>` | `PLAN#<planId>` | `id`, `subjects` (list), `dailyHours`, `examDate`, `schedule` (list), `createdAt` |
+- 🤖 AI Chat Assistant (Google Gemini)
+- 📄 Resume Analyzer with ATS Scoring
+- 🎤 Placement Interview Simulator
+- 📅 AI Study Planner
+- 🔐 Secure Authentication
+- ☁️ AWS DynamoDB Cloud Storage
+- 📱 Responsive Design
 
 ---
 
-## 🚀 Key Features
+## 🛠 Tech Stack
 
-1. **AI Chat Assistant**
-   - Live text streaming from Gemini 1.5 Flash using the Vercel AI SDK.
-   - Built-in secure Markdown parser rendering lists, headers, code formatting, and code block copy actions.
-   - Automatically saves and loads chat conversations in AWS DynamoDB.
+### Frontend
+- Next.js 16
+- React 19
+- TypeScript
+- Tailwind CSS
 
-2. **Resume ATS Analyzer**
-   - Drag-and-drop PDF uploader.
-   - Zero-dependency client-side PDF text extraction using `pdf.js` via CDN.
-   - Displays a dynamic circular ATS score gauge, listing missing placement skills and formatting recommendations.
+### Backend
+- Next.js API Routes
+- Google Gemini 2.5 Flash
+- NextAuth
 
-3. **Placement Mock Interview**
-   - Selector for technical, HR, or design roles.
-   - Generates three customized mock questions (1 Technical, 1 Behavioral, 1 HR).
-   - Candidate types answers, and the AI evaluates response strength (score 1-10), gives recruiter feedback, and displays exemplary answers.
+### Database
+- AWS DynamoDB
 
-4. **Exam Study Planner**
-   - Generates a day-by-day task calendar by inputting target subjects, daily study thresholds, and target exam dates.
+### Deployment
+- Vercel
 
 ---
 
-## ⚙️ Environment Variables
+## 📸 Screenshots
 
-Create a `.env.local` file in the root directory and define the following variables:
+### Landing Page
+
+![Landing](screenshots/landing.png)
+
+### Login
+
+![Login](screenshots/login.png)
+
+### Dashboard
+
+![Dashboard](screenshots/dashboard.png)
+
+### AI Chat
+
+![Chat](screenshots/chat.png)
+
+### Resume Analyzer
+
+![Resume](screenshots/resume.png)
+
+### Interview Prep
+
+![Interview](screenshots/interview.png)
+
+### Study Planner
+
+![Planner](screenshots/planner.png)
+
+### AWS DynamoDB
+
+![DynamoDB](screenshots/dynamodb.png)
+
+---
+
+## ☁️ AWS DynamoDB
+
+CampusAI stores all user data securely in AWS DynamoDB.
+
+Data stored includes:
+
+- AI Chat History
+- Resume Analysis
+- Interview Sessions
+- Study Plans
+
+The application follows a scalable single-table design.
+
+---
+
+## 🚀 Installation
 
 ```bash
-# NextAuth JWT session secret
-NEXTAUTH_URL=http://localhost:3000
-NEXTAUTH_SECRET=your_jwt_signing_secret_here
+git clone https://github.com/PRAKASH25804/CampusAI.git
 
-# Google Gemini API Key
-GOOGLE_GENERATIVE_AI_API_KEY=your_gemini_api_key_here
+cd CampusAI
 
-# AWS Cloud Credentials
-AWS_REGION=us-east-1
-AWS_ACCESS_KEY_ID=your_aws_access_key_id_here
-AWS_SECRET_ACCESS_KEY=your_aws_secret_access_key_here
-AWS_DYNAMODB_TABLE_NAME=CampusAI
-```
-
----
-
-## 🏃 Getting Started
-
-### 1. Install Dependencies
-```bash
 npm install
-```
 
-### 2. Run the Development Server
-```bash
 npm run dev
 ```
-Open [http://localhost:3000](http://localhost:3000) to view the application.
 
-### 3. Build for Production
-Verify typescript compliance and compiler optimizations:
-```bash
-npm run build
+---
+
+## 🔑 Environment Variables
+
+Create a `.env.local` file in your root directory and define the following variables:
+
+```env
+GOOGLE_GENERATIVE_AI_API_KEY=
+
+NEXTAUTH_SECRET=
+
+NEXTAUTH_URL=
+
+AWS_ACCESS_KEY_ID=
+
+AWS_SECRET_ACCESS_KEY=
+
+AWS_REGION=
+
+DYNAMODB_TABLE=
 ```
+
+---
+
+## 📂 Project Structure
+
+```text
+src/
+ ├── app/
+ ├── components/
+ ├── lib/
+ ├── hooks/
+ ├── styles/
+
+screenshots/
+
+README.md
+```
+
+---
+
+## 🚀 Future Improvements
+
+- AI PDF Notes
+- Voice Assistant
+- Calendar Sync
+- Assignment Reminder
+- Mobile App
+
+---
+
+## 👨💻 Author
+
+Prakash S
+
+GitHub:
+https://github.com/PRAKASH25804
+
+LinkedIn:
+[Prakash S](https://linkedin.com)
+
+---
+
+## 📜 License
+
+This project is licensed under the MIT License.
