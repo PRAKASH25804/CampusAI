@@ -28,11 +28,11 @@ export function Sidebar({ children }: SidebarProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   const menuItems = [
-    { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-    { name: "AI Chat", href: "/chat", icon: MessageSquare },
-    { name: "Resume Analyzer", href: "/resume", icon: FileText },
-    { name: "Interview Prep", href: "/interview", icon: UserCheck },
-    { name: "Study Planner", href: "/planner", icon: Calendar },
+    { name: "Dashboard", shortName: "Home", href: "/dashboard", icon: LayoutDashboard },
+    { name: "AI Chat", shortName: "Chat", href: "/chat", icon: MessageSquare },
+    { name: "Resume Analyzer", shortName: "Resume", href: "/resume", icon: FileText },
+    { name: "Interview Prep", shortName: "Prep", href: "/interview", icon: UserCheck },
+    { name: "Study Planner", shortName: "Planner", href: "/planner", icon: Calendar },
   ];
 
   const handleLogout = () => {
@@ -67,9 +67,9 @@ export function Sidebar({ children }: SidebarProps) {
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-zinc-950 text-zinc-100">
       {/* Mobile Top Bar */}
-      <div className="md:hidden flex items-center justify-between px-6 py-4 bg-zinc-900/40 border-b border-white/5 backdrop-blur-md sticky top-0 z-40">
-        <Link href="/dashboard" className="flex items-center space-x-2">
-          <GraduationCap className="h-6 w-6 text-violet-500" />
+      <div className="md:hidden flex items-center justify-between px-4 py-3 bg-zinc-950/90 border-b border-white/5 backdrop-blur-xl sticky top-0 z-40">
+        <Link href="/dashboard" className="flex items-center space-x-2.5">
+          <img src="/icon-192.png" alt="CampusAI Logo" className="h-7 w-7 rounded-lg object-cover" />
           <span className="font-bold text-lg tracking-wider bg-gradient-to-r from-violet-400 to-indigo-400 bg-clip-text text-transparent">
             CampusAI
           </span>
@@ -131,8 +131,8 @@ export function Sidebar({ children }: SidebarProps) {
 
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex flex-col w-64 border-r border-white/5 bg-zinc-950/80 backdrop-blur-md p-6 h-screen sticky top-0 shrink-0">
-        <div className="flex items-center space-x-2 pb-6 border-b border-white/5">
-          <GraduationCap className="h-8 w-8 text-violet-500" />
+        <div className="flex items-center space-x-2.5 pb-6 border-b border-white/5">
+          <img src="/icon-192.png" alt="CampusAI Logo" className="h-8 w-8 rounded-lg object-cover" />
           <span className="font-bold text-xl tracking-wider bg-gradient-to-r from-violet-400 to-indigo-400 bg-clip-text text-transparent">
             CampusAI
           </span>
@@ -169,10 +169,36 @@ export function Sidebar({ children }: SidebarProps) {
         <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-violet-500/5 blur-[120px] rounded-full pointer-events-none -z-10" />
         <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-indigo-500/5 blur-[120px] rounded-full pointer-events-none -z-10" />
         
-        <div className="flex-1 p-6 md:p-10 z-10 max-w-7xl mx-auto w-full">
+        <div className="flex-1 p-4 pb-24 md:p-10 md:pb-10 z-10 max-w-7xl mx-auto w-full">
           {children}
         </div>
       </main>
+
+      {/* Mobile Native-App Bottom Navigation Bar */}
+      <nav
+        aria-label="Mobile Navigation"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-zinc-950/95 backdrop-blur-xl border-t border-white/10 px-2 py-1.5 flex items-center justify-around"
+      >
+        {menuItems.map((item) => {
+          const Icon = item.icon;
+          const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn(
+                "flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[11px] font-medium transition-all",
+                isActive
+                  ? "text-violet-400 bg-violet-600/15"
+                  : "text-zinc-500 hover:text-zinc-200"
+              )}
+            >
+              <Icon className="h-5 w-5 mb-0.5 shrink-0" />
+              <span>{item.shortName}</span>
+            </Link>
+          );
+        })}
+      </nav>
     </div>
   );
 }

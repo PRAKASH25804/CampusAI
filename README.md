@@ -144,13 +144,27 @@ src/
  ├── app/
  ├── components/
  ├── lib/
- ├── hooks/
- ├── styles/
 
+android/
+ └── app/
+
+.github/
+ └── workflows/
+
+public/
 screenshots/
 
 README.md
 ```
+
+---
+
+## 📱 Android App (APK)
+
+CampusAI also includes a native Kotlin Android WebView wrapper (`android/`) with an app-like UI, branded splash screen, pull-to-refresh, offline fallback, and PDF upload support.
+
+- **GitHub Actions Auto-Build:** Every push to `android/` automatically builds `CampusAI-debug.apk` in the **Actions** tab.
+- **Local Build:** Open `android/` in Android Studio or run `gradle assembleDebug` inside `android/`.
 
 ---
 

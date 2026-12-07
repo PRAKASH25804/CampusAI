@@ -256,7 +256,7 @@ function ChatContent() {
 
   return (
     <Sidebar>
-      <div className="flex h-[calc(100vh-8rem)] md:h-[calc(100vh-6rem)] border border-white/5 rounded-2xl overflow-hidden bg-zinc-900/10 backdrop-blur-md">
+      <div className="flex h-[calc(100dvh-10.5rem)] md:h-[calc(100vh-6rem)] border border-white/5 rounded-2xl overflow-hidden bg-zinc-900/10 backdrop-blur-md">
         {/* Chat History Sidebar (Left) */}
         <div className="hidden lg:flex flex-col w-72 border-r border-white/5 bg-zinc-950/40 p-4 shrink-0 justify-between">
           <div className="space-y-4">
