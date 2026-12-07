@@ -15,7 +15,8 @@ import {
   X,
   GraduationCap,
   Palette,
-  Sparkles,
+  Info,
+  MessageSquareHeart,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
@@ -43,7 +44,10 @@ export function Sidebar({ children }: SidebarProps) {
     { name: "Resume Analyzer", shortName: "Resume", href: "/resume", icon: FileText },
     { name: "Interview Prep", shortName: "Prep", href: "/interview", icon: UserCheck },
     { name: "Study Planner", shortName: "Planner", href: "/planner", icon: Calendar },
+    { name: "Feedback", shortName: "Reviews", href: "/feedback", icon: MessageSquareHeart },
   ];
+
+  const dockItems = menuItems.slice(0, 5);
 
   const handleLogout = () => {
     signOut({ callbackUrl: "/" });
@@ -79,27 +83,30 @@ export function Sidebar({ children }: SidebarProps) {
       {/* Mobile Top Bar */}
       {isApk ? (
         <div className="md:hidden flex items-center justify-between px-4 py-2.5 bg-white/5 border-b border-white/15 backdrop-blur-2xl sticky top-0 z-40 shadow-[inset_0_-1px_0_rgba(255,255,255,0.08)]">
-          <div className="flex items-center space-x-2.5 min-w-0">
-            <Link
-              href="/dashboard"
-              onClick={() => triggerHaptic("light")}
-              className="flex items-center space-x-2"
-            >
-              <img src="/icon-192.png" alt="CampusAI Logo" className="h-7 w-7 rounded-lg object-cover ring-1 ring-white/25" />
-              <span className="font-bold text-base tracking-wide text-white">
-                CampusAI
-              </span>
-            </Link>
-            <button
-              type="button"
-              onClick={openApkCreatorSheet}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/10 border border-white/20 text-[10px] font-medium text-zinc-200 active:scale-95 transition whitespace-nowrap"
-            >
-              <Sparkles className="h-2.5 w-2.5 text-amber-300" />
-              <span>PRAKASH.S</span>
-            </button>
-          </div>
+          <Link
+            href="/dashboard"
+            onClick={() => triggerHaptic("light")}
+            className="flex items-center space-x-2"
+          >
+            <img src="/icon-192.png" alt="CampusAI Logo" className="h-7 w-7 rounded-lg object-cover ring-1 ring-white/25" />
+            <span className="font-bold text-base tracking-wide text-white">
+              CampusAI
+            </span>
+          </Link>
           <div className="flex items-center space-x-1.5 shrink-0">
+            <Link
+              href="/feedback"
+              onClick={() => triggerHaptic("light")}
+              aria-label="Feedback"
+              className={cn(
+                "p-2 rounded-full border transition active:scale-95",
+                pathname === "/feedback"
+                  ? "bg-amber-400/20 border-amber-300/40 text-amber-300"
+                  : "bg-white/10 border-white/20 text-zinc-100 hover:bg-white/15"
+              )}
+            >
+              <MessageSquareHeart className="h-4 w-4" />
+            </Link>
             <button
               type="button"
               onClick={openApkThemePicker}
@@ -107,6 +114,14 @@ export function Sidebar({ children }: SidebarProps) {
               className="p-2 rounded-full bg-white/10 border border-white/20 text-zinc-100 hover:bg-white/15 active:scale-95 transition"
             >
               <Palette className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={openApkCreatorSheet}
+              aria-label="App Info"
+              className="p-2 rounded-full bg-white/10 border border-white/20 text-zinc-100 hover:bg-white/15 active:scale-95 transition"
+            >
+              <Info className="h-4 w-4" />
             </button>
             <button
               type="button"
@@ -252,7 +267,7 @@ export function Sidebar({ children }: SidebarProps) {
           aria-label="App Navigation"
           className="md:hidden fixed bottom-3 left-3 right-3 z-40 rounded-3xl bg-white/10 backdrop-blur-2xl border border-white/20 px-1.5 py-1.5 flex items-center justify-around shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_12px_40px_rgba(0,0,0,0.6)]"
         >
-          {menuItems.map((item) => {
+          {dockItems.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
             return (

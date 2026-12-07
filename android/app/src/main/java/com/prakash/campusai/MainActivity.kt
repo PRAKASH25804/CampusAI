@@ -295,6 +295,18 @@ class MainActivity : AppCompatActivity() {
         return prefs.getString("apk_theme", "glass") ?: "glass"
     }
 
+    private fun isHapticsEnabledPref(): Boolean {
+        val prefs = getSharedPreferences("campusai_prefs", Context.MODE_PRIVATE)
+        return prefs.getBoolean("apk_haptics_enabled", true)
+    }
+
+    private fun saveHapticsEnabledPref(enabled: Boolean) {
+        getSharedPreferences("campusai_prefs", Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean("apk_haptics_enabled", enabled)
+            .apply()
+    }
+
     private fun saveTheme(themeId: String) {
         getSharedPreferences("campusai_prefs", Context.MODE_PRIVATE)
             .edit()
@@ -326,6 +338,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun performNativeHaptic(style: String) {
+        if (!isHapticsEnabledPref()) return
         val now = SystemClock.elapsedRealtime()
         if (now - lastHapticTimeMs < 55L) return
         lastHapticTimeMs = now
@@ -425,6 +438,21 @@ class MainActivity : AppCompatActivity() {
             saveTheme(valid)
             runOnUiThread {
                 applyNativeThemeChrome(valid)
+            }
+        }
+
+        @JavascriptInterface
+        fun isHapticsEnabled(): Boolean {
+            return isHapticsEnabledPref()
+        }
+
+        @JavascriptInterface
+        fun setHapticsEnabled(enabled: Boolean) {
+            saveHapticsEnabledPref(enabled)
+            if (enabled) {
+                runOnUiThread {
+                    performNativeHaptic("success")
+                }
             }
         }
     }
