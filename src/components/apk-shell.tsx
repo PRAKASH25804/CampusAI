@@ -13,6 +13,13 @@ import {
   Info,
   MessageSquareHeart,
   Vibrate,
+  HelpCircle,
+  MessageSquare,
+  FileText,
+  UserCheck,
+  Calendar,
+  Sparkles,
+  ArrowRight,
 } from "lucide-react";
 import {
   APK_THEMES,
@@ -35,6 +42,51 @@ const SIDEBAR_ROUTES = [
   "/feedback",
 ];
 
+const TUTORIAL_STORAGE_KEY = "campusai_apk_tutorial_done";
+
+const TUTORIAL_SLIDES = [
+  {
+    icon: Sparkles,
+    badge: "Welcome",
+    title: "CampusAI Mobile App",
+    description:
+      "Your AI-powered academic and placement companion wrapped in a Liquid Glass mobile view with native haptics.",
+    accent: "from-sky-400 to-indigo-400",
+  },
+  {
+    icon: MessageSquare,
+    badge: "AI Chat",
+    title: "Ask Anything, Anytime",
+    description:
+      "Chat with Gemini for coding help, exam prep, and career advice with formatted code blocks and saved history.",
+    accent: "from-violet-400 to-fuchsia-400",
+  },
+  {
+    icon: FileText,
+    badge: "Resume ATS",
+    title: "Analyze Your Resume PDF",
+    description:
+      "Pick a PDF resume right from your phone to get an instant ATS score, missing skill gaps, and actionable fixes.",
+    accent: "from-blue-400 to-cyan-400",
+  },
+  {
+    icon: UserCheck,
+    badge: "Prep & Planner",
+    title: "Mock Interviews & Study Plans",
+    description:
+      "Practice Technical, HR, and Behavioral interviews with AI grading, and build daily exam study schedules.",
+    accent: "from-emerald-400 to-teal-400",
+  },
+  {
+    icon: Calendar,
+    badge: "Customize",
+    title: "Themes, Haptics & Feedback",
+    description:
+      "Tap the Theme button at the top anytime to switch between iPhone Glass, Spider-Man, Doomsday, and GTA 6.",
+    accent: "from-pink-400 to-amber-300",
+  },
+];
+
 export function openApkThemePicker() {
   window.dispatchEvent(new CustomEvent("campusai-open-themes"));
 }
@@ -43,9 +95,14 @@ export function openApkCreatorSheet() {
   window.dispatchEvent(new CustomEvent("campusai-open-creator"));
 }
 
+export function openApkTutorial() {
+  window.dispatchEvent(new CustomEvent("campusai-open-tutorial"));
+}
+
 /**
  * APK-only global overlay for live AI-themed background wallpapers,
- * theme gallery sheet, haptic toggle, feedback shortcut, and subtle developer info.
+ * top-bar theme/tutorial controls (never covering the keyboard),
+ * skippable onboarding tutorial, haptic toggle, and developer info.
  * Renders nothing on regular web browsers.
  */
 export function ApkShell() {
@@ -55,6 +112,8 @@ export function ApkShell() {
   const [hapticsOn, setHapticsOn] = useState(true);
   const [showThemes, setShowThemes] = useState(false);
   const [showCreator, setShowCreator] = useState(false);
+  const [showTutorial, setShowTutorial] = useState(false);
+  const [tutorialStep, setTutorialStep] = useState(0);
 
   useEffect(() => {
     const apk = isAndroidApp();
@@ -66,15 +125,34 @@ export function ApkShell() {
     applyApkTheme(initial);
     setHapticsOn(getHapticsEnabled());
 
+    try {
+      const seen = window.localStorage.getItem(TUTORIAL_STORAGE_KEY);
+      if (seen !== "true") {
+        setTutorialStep(0);
+        setShowTutorial(true);
+      }
+    } catch {
+      // Ignore storage error
+    }
+
     const onOpenThemes = () => {
       triggerHaptic("light");
       setShowCreator(false);
+      setShowTutorial(false);
       setShowThemes(true);
     };
     const onOpenCreator = () => {
       triggerHaptic("light");
       setShowThemes(false);
+      setShowTutorial(false);
       setShowCreator(true);
+    };
+    const onOpenTutorial = () => {
+      triggerHaptic("light");
+      setShowThemes(false);
+      setShowCreator(false);
+      setTutorialStep(0);
+      setShowTutorial(true);
     };
     const onThemeSync = (e: Event) => {
       const detail = (e as CustomEvent<ApkThemeId>).detail;
@@ -83,10 +161,12 @@ export function ApkShell() {
 
     window.addEventListener("campusai-open-themes", onOpenThemes);
     window.addEventListener("campusai-open-creator", onOpenCreator);
+    window.addEventListener("campusai-open-tutorial", onOpenTutorial);
     window.addEventListener("campusai-theme-change", onThemeSync);
     return () => {
       window.removeEventListener("campusai-open-themes", onOpenThemes);
       window.removeEventListener("campusai-open-creator", onOpenCreator);
+      window.removeEventListener("campusai-open-tutorial", onOpenTutorial);
       window.removeEventListener("campusai-theme-change", onThemeSync);
     };
   }, []);
@@ -96,7 +176,30 @@ export function ApkShell() {
   const hasSidebar = SIDEBAR_ROUTES.some(
     (route) => pathname === route || pathname.startsWith(route + "/")
   );
+  const isLanding = pathname === "/";
   const currentMeta = APK_THEMES.find((t) => t.id === activeTheme) || APK_THEMES[0];
+  const currentSlide = TUTORIAL_SLIDES[tutorialStep] || TUTORIAL_SLIDES[0];
+  const SlideIcon = currentSlide.icon;
+
+  const finishTutorial = () => {
+    triggerHaptic("success");
+    setShowTutorial(false);
+    try {
+      window.localStorage.setItem(TUTORIAL_STORAGE_KEY, "true");
+    } catch {
+      // Ignore storage error
+    }
+  };
+
+  const skipTutorial = () => {
+    triggerHaptic("light");
+    setShowTutorial(false);
+    try {
+      window.localStorage.setItem(TUTORIAL_STORAGE_KEY, "true");
+    } catch {
+      // Ignore storage error
+    }
+  };
 
   const handleSelectTheme = (id: ApkThemeId) => {
     setActiveTheme(id);
@@ -114,30 +217,32 @@ export function ApkShell() {
 
   return (
     <>
-      {/* Full-Screen AI Theme Wallpaper Layer (behind frosted glass cards) */}
-      <div className="fixed inset-0 pointer-events-none -z-20 overflow-hidden bg-[#070a10]">
+      {/* Full-Screen AI Theme Wallpaper Layer (behind transparent body & frosted cards) */}
+      <div className="fixed inset-0 pointer-events-none -z-10 overflow-hidden bg-[#070a10]">
         <AnimatePresence mode="wait">
           <motion.img
             key={currentMeta.id}
             src={currentMeta.bgImage}
             alt={currentMeta.name}
             initial={{ opacity: 0, scale: 1.04 }}
-            animate={{ opacity: 0.72, scale: 1 }}
+            animate={{ opacity: 0.86, scale: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.45, ease: "easeOut" }}
+            transition={{ duration: 0.4, ease: "easeOut" }}
             className="h-full w-full object-cover"
           />
         </AnimatePresence>
-        <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/35 to-black/70" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/25 to-black/60" />
       </div>
 
-      {/* Floating iPhone-Glass pill for Landing / Login / Signup pages (no Sidebar) */}
+      {/* Top-Positioned Floating Pill for Landing / Login / Signup (never overlaps keyboard) */}
       {!hasSidebar && (
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: -12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ type: "spring", stiffness: 320, damping: 26 }}
-          className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/10 backdrop-blur-2xl border border-white/20 shadow-[0_8px_32px_rgba(0,0,0,0.45)]"
+          className={`fixed right-3 z-40 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/10 backdrop-blur-2xl border border-white/20 shadow-[0_8px_28px_rgba(0,0,0,0.45)] ${
+            isLanding ? "top-[74px]" : "top-3"
+          }`}
         >
           <button
             type="button"
@@ -158,11 +263,24 @@ export function ApkShell() {
           <Link
             href="/feedback"
             onClick={() => triggerHaptic("light")}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium text-zinc-200 hover:text-white active:scale-95 transition whitespace-nowrap"
+            aria-label="Feedback"
+            className="p-1.5 rounded-full text-amber-300 hover:bg-white/10 active:scale-95 transition"
           >
-            <MessageSquareHeart className="h-3.5 w-3.5 text-amber-300" />
-            <span>Feedback</span>
+            <MessageSquareHeart className="h-3.5 w-3.5" />
           </Link>
+
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic("light");
+              setTutorialStep(0);
+              setShowTutorial(true);
+            }}
+            aria-label="App Tutorial"
+            className="p-1.5 rounded-full text-zinc-200 hover:bg-white/10 active:scale-95 transition"
+          >
+            <HelpCircle className="h-3.5 w-3.5" />
+          </button>
 
           <button
             type="button"
@@ -171,12 +289,111 @@ export function ApkShell() {
               setShowCreator(true);
             }}
             aria-label="Developer Info"
-            className="p-1.5 rounded-full text-zinc-300 hover:text-white hover:bg-white/10 active:scale-95 transition"
+            className="p-1.5 rounded-full text-zinc-200 hover:bg-white/10 active:scale-95 transition"
           >
             <Info className="h-3.5 w-3.5" />
           </button>
         </motion.div>
       )}
+
+      {/* Skippable Onboarding Tutorial Overlay */}
+      <AnimatePresence>
+        {showTutorial && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-black/75 backdrop-blur-md"
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 16 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 16 }}
+              transition={{ type: "spring", stiffness: 340, damping: 28 }}
+              className="relative z-10 w-full max-w-sm rounded-3xl bg-zinc-900/90 backdrop-blur-2xl border border-white/20 p-6 shadow-[0_24px_64px_rgba(0,0,0,0.75)]"
+            >
+              {/* Top Row: Step count + Skip button */}
+              <div className="flex items-center justify-between mb-6">
+                <span className="px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-medium text-zinc-300">
+                  {tutorialStep + 1} / {TUTORIAL_SLIDES.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={skipTutorial}
+                  className="px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-xs font-semibold text-zinc-200 active:scale-95 transition"
+                >
+                  Skip
+                </button>
+              </div>
+
+              {/* Slide Content */}
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={tutorialStep}
+                  initial={{ opacity: 0, x: 18 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -18 }}
+                  transition={{ duration: 0.22 }}
+                  className="text-center space-y-4 py-2"
+                >
+                  <div
+                    className={`h-16 w-16 mx-auto rounded-2xl bg-gradient-to-br ${currentSlide.accent} p-[1px] shadow-lg`}
+                  >
+                    <div className="h-full w-full rounded-2xl bg-zinc-950/85 flex items-center justify-center">
+                      <SlideIcon className="h-8 w-8 text-white" />
+                    </div>
+                  </div>
+                  <div className="inline-block px-2.5 py-0.5 rounded-full bg-white/10 text-[11px] font-semibold uppercase tracking-wider text-zinc-200">
+                    {currentSlide.badge}
+                  </div>
+                  <h3 className="text-xl font-bold text-white">{currentSlide.title}</h3>
+                  <p className="text-sm text-zinc-300 leading-relaxed">
+                    {currentSlide.description}
+                  </p>
+                </motion.div>
+              </AnimatePresence>
+
+              {/* Progress Dots */}
+              <div className="flex items-center justify-center gap-1.5 my-6">
+                {TUTORIAL_SLIDES.map((_, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    aria-label={`Slide ${idx + 1}`}
+                    onClick={() => {
+                      triggerHaptic("light");
+                      setTutorialStep(idx);
+                    }}
+                    className={`h-2 rounded-full transition-all ${
+                      idx === tutorialStep ? "w-6 bg-white" : "w-2 bg-white/25"
+                    }`}
+                  />
+                ))}
+              </div>
+
+              {/* Next / Get Started CTA */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (tutorialStep < TUTORIAL_SLIDES.length - 1) {
+                    triggerHaptic("light");
+                    setTutorialStep((prev) => prev + 1);
+                  } else {
+                    finishTutorial();
+                  }
+                }}
+                className="w-full h-11 rounded-2xl bg-white text-zinc-950 font-semibold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition shadow-lg"
+              >
+                <span>
+                  {tutorialStep < TUTORIAL_SLIDES.length - 1 ? "Next" : "Get Started"}
+                </span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Animated Theme Switcher Bottom Sheet */}
       <AnimatePresence>
@@ -253,15 +470,29 @@ export function ApkShell() {
                 })}
               </div>
 
-              {/* Haptics Toggle + Quick Feedback Action */}
-              <div className="mt-4 pt-3.5 border-t border-white/10 flex items-center justify-between gap-2">
+              {/* Haptics Toggle + Replay Tour + Feedback */}
+              <div className="mt-4 pt-3.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={handleToggleHaptics}
-                  className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-medium text-zinc-200 active:scale-95 transition"
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-medium text-zinc-200 active:scale-95 transition"
                 >
                   <Vibrate className={`h-4 w-4 ${hapticsOn ? "text-emerald-400" : "text-zinc-500"}`} />
                   <span>Haptics: {hapticsOn ? "ON" : "OFF"}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic("light");
+                    setShowThemes(false);
+                    setTutorialStep(0);
+                    setShowTutorial(true);
+                  }}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-medium text-zinc-200 active:scale-95 transition"
+                >
+                  <HelpCircle className="h-4 w-4 text-sky-300" />
+                  <span>App Tour</span>
                 </button>
 
                 <Link
@@ -273,7 +504,7 @@ export function ApkShell() {
                   className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-xs font-medium text-amber-300 active:scale-95 transition"
                 >
                   <MessageSquareHeart className="h-4 w-4" />
-                  <span>Give Feedback</span>
+                  <span>Feedback</span>
                 </Link>
               </div>
             </motion.div>

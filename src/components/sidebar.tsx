@@ -33,9 +33,25 @@ export function Sidebar({ children }: SidebarProps) {
   const { data: session } = useSession();
   const [isOpen, setIsOpen] = useState(false);
   const [isApk, setIsApk] = useState(false);
+  const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
 
   useEffect(() => {
-    setIsApk(isAndroidApp());
+    const apk = isAndroidApp();
+    setIsApk(apk);
+    if (!apk || typeof window === "undefined") return;
+
+    const baseHeight = window.innerHeight;
+    const handleResize = () => {
+      const currentHeight = window.visualViewport?.height ?? window.innerHeight;
+      setIsKeyboardOpen(currentHeight < baseHeight * 0.78);
+    };
+
+    window.visualViewport?.addEventListener("resize", handleResize);
+    window.addEventListener("resize", handleResize);
+    return () => {
+      window.visualViewport?.removeEventListener("resize", handleResize);
+      window.removeEventListener("resize", handleResize);
+    };
   }, []);
 
   const menuItems = [
@@ -243,7 +259,11 @@ export function Sidebar({ children }: SidebarProps) {
         <div
           className={cn(
             "flex-1 z-10 max-w-7xl mx-auto w-full",
-            isApk ? "p-4 pb-28 md:p-10 md:pb-10" : "p-6 md:p-10"
+            isApk
+              ? isKeyboardOpen
+                ? "p-4 pb-6 md:p-10 md:pb-10"
+                : "p-4 pb-28 md:p-10 md:pb-10"
+              : "p-6 md:p-10"
           )}
         >
           {isApk ? (
@@ -261,8 +281,8 @@ export function Sidebar({ children }: SidebarProps) {
         </div>
       </main>
 
-      {/* Floating iPhone Liquid-Glass Dock (Android APK only) */}
-      {isApk && (
+      {/* Floating iPhone Liquid-Glass Dock (Android APK only, hidden while typing on keyboard) */}
+      {isApk && !isKeyboardOpen && (
         <nav
           aria-label="App Navigation"
           className="md:hidden fixed bottom-3 left-3 right-3 z-40 rounded-3xl bg-white/10 backdrop-blur-2xl border border-white/20 px-1.5 py-1.5 flex items-center justify-around shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_12px_40px_rgba(0,0,0,0.6)]"
