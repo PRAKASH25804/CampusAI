@@ -6,7 +6,7 @@ An AI-powered academic assistant that helps students with resume analysis, inter
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)
 ![AWS DynamoDB](https://img.shields.io/badge/AWS-DynamoDB-orange)
 ![Gemini](https://img.shields.io/badge/Google-Gemini-blue)
-![License](https://img.shields.io/badge/License-MIT-green)
+![License](https://img.shields.io/badge/License-All%20Rights%20Reserved-red)
 
 ---
 
@@ -180,16 +180,17 @@ CampusAI also includes a native Kotlin Android WebView wrapper (`android/`) with
 
 ## 👨💻 Author
 
-Prakash S
+**Prakash S**
 
-GitHub:
-https://github.com/PRAKASH25804
-
-LinkedIn:
-[Prakash S](https://linkedin.com)
+- Email: s.prakash25804@gmail.com
+- Portfolio: https://prakash-portfolio-xi.vercel.app/
+- GitHub: https://github.com/PRAKASH25804
+- LinkedIn: https://www.linkedin.com/in/prakash-s-a068b3374/
 
 ---
 
 ## 📜 License
 
-This project is licensed under the MIT License.
+**All Rights Reserved — Copyright © 2026 Prakash S (`s.prakash25804@gmail.com`).**
+
+This project may be viewed for evaluation or interview review only. Prior written permission from the owner (`s.prakash25804@gmail.com`) is required before copying, modifying, distributing, or using any part of this codebase. See [LICENSE](LICENSE) for details.
