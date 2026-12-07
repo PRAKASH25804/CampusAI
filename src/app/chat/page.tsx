@@ -22,6 +22,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { isAndroidApp, triggerHaptic } from "@/lib/android-bridge";
 
 interface ChatSessionInfo {
   id: string;
@@ -62,7 +63,10 @@ function MarkdownRenderer({ content }: { content: string }) {
                   <span className="font-mono uppercase">{language}</span>
                   <button
                     type="button"
-                    onClick={() => navigator.clipboard.writeText(code)}
+                    onClick={() => {
+                      triggerHaptic("light");
+                      navigator.clipboard.writeText(code);
+                    }}
                     className="hover:text-white transition active:scale-95"
                   >
                     Copy
@@ -112,6 +116,11 @@ function ChatContent() {
   const [sessions, setSessions] = useState<ChatSessionInfo[]>([]);
   const [currentSessionId, setCurrentSessionId] = useState<string>("");
   const [isHistoryLoading, setIsHistoryLoading] = useState(true);
+  const [isApk, setIsApk] = useState(false);
+
+  useEffect(() => {
+    setIsApk(isAndroidApp());
+  }, []);
   
   const chatEndRef = useRef<HTMLDivElement>(null);
   
@@ -158,6 +167,7 @@ function ChatContent() {
       },
     }),
     onFinish: () => {
+      triggerHaptic("success");
       // Reload sessions list to update the title or updatedAt timestamp
       loadSessions();
     },
@@ -245,6 +255,8 @@ function ChatContent() {
     e.preventDefault();
     if (!input.trim()) return;
 
+    triggerHaptic("medium");
+
     // If it's a new session, push the query parameter to lock it in URL
     if (!paramSessionId) {
       router.push(`/chat?session=${currentSessionId}`);
@@ -256,7 +268,11 @@ function ChatContent() {
 
   return (
     <Sidebar>
-      <div className="flex h-[calc(100dvh-10.5rem)] md:h-[calc(100vh-6rem)] border border-white/5 rounded-2xl overflow-hidden bg-zinc-900/10 backdrop-blur-md">
+      <div
+        className={`flex ${
+          isApk ? "h-[calc(100dvh-10.5rem)]" : "h-[calc(100vh-8rem)] md:h-[calc(100vh-6rem)]"
+        } border border-white/5 rounded-2xl overflow-hidden bg-zinc-900/10 backdrop-blur-md`}
+      >
         {/* Chat History Sidebar (Left) */}
         <div className="hidden lg:flex flex-col w-72 border-r border-white/5 bg-zinc-950/40 p-4 shrink-0 justify-between">
           <div className="space-y-4">

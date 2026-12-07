@@ -1,10 +1,17 @@
 package com.prakash.campusai
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
@@ -20,6 +27,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 
 class MainActivity : AppCompatActivity() {
@@ -31,6 +39,7 @@ class MainActivity : AppCompatActivity() {
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var isPageLoaded = false
     private var lastFailedUrl: String = BuildConfig.APP_URL
+    private var lastHapticTimeMs: Long = 0L
 
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -45,6 +54,11 @@ class MainActivity : AppCompatActivity() {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
 
         // Keep splash visible briefly until initial document starts rendering
         splashScreen.setKeepOnScreenCondition { !isPageLoaded }
@@ -90,7 +104,8 @@ class MainActivity : AppCompatActivity() {
             userAgentString = "$userAgentString CampusAIAndroidApp/1.0"
         }
 
-        webView.addJavascriptInterface(OfflineBridge(), "CampusBridge")
+        webView.isHapticFeedbackEnabled = true
+        webView.addJavascriptInterface(CampusJsBridge(), "CampusBridge")
 
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(
@@ -128,6 +143,7 @@ class MainActivity : AppCompatActivity() {
                 swipeRefresh.isRefreshing = false
                 progressBar.visibility = View.GONE
                 CookieManager.getInstance().flush()
+                injectAppViewPolish(view)
             }
 
             override fun onReceivedError(
@@ -140,6 +156,7 @@ class MainActivity : AppCompatActivity() {
                     isPageLoaded = true
                     swipeRefresh.isRefreshing = false
                     progressBar.visibility = View.GONE
+                    performNativeHaptic("error")
                     view?.loadUrl("file:///android_asset/offline.html")
                 }
             }
@@ -158,6 +175,7 @@ class MainActivity : AppCompatActivity() {
                 filePathCallback: ValueCallback<Array<Uri>>?,
                 fileChooserParams: FileChooserParams?
             ): Boolean {
+                performNativeHaptic("light")
                 this@MainActivity.filePathCallback?.onReceiveValue(null)
                 this@MainActivity.filePathCallback = filePathCallback
 
@@ -176,6 +194,27 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun injectAppViewPolish(view: WebView?) {
+        val script = """
+            (function() {
+              if (window.__campusApkInjected) return;
+              window.__campusApkInjected = true;
+              var style = document.createElement('style');
+              style.textContent =
+                'html, body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: contain; }' +
+                'button, a, nav, [role="button"] { -webkit-user-select: none; user-select: none; }';
+              document.head.appendChild(style);
+              document.addEventListener('click', function(e) {
+                var target = e.target && e.target.closest ? e.target.closest('button, a, [role="button"], input[type="submit"], label') : null;
+                if (target && window.CampusBridge && window.CampusBridge.haptic) {
+                  window.CampusBridge.haptic('light');
+                }
+              }, { passive: true });
+            })();
+        """.trimIndent()
+        view?.evaluateJavascript(script, null)
+    }
+
     private fun configureSwipeRefresh() {
         swipeRefresh.setColorSchemeColors(
             getColor(R.color.violet_primary),
@@ -183,6 +222,7 @@ class MainActivity : AppCompatActivity() {
         )
         swipeRefresh.setProgressBackgroundColorSchemeColor(getColor(R.color.surface_dark))
         swipeRefresh.setOnRefreshListener {
+            performNativeHaptic("light")
             if (webView.url?.startsWith("file:///") == true) {
                 webView.loadUrl(lastFailedUrl)
             } else {
@@ -199,6 +239,7 @@ class MainActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (webView.canGoBack()) {
+                    performNativeHaptic("light")
                     webView.goBack()
                 } else {
                     isEnabled = false
@@ -206,6 +247,67 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         })
+    }
+
+    private fun performNativeHaptic(style: String) {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastHapticTimeMs < 55L) return
+        lastHapticTimeMs = now
+
+        val vibrator = getVibrator()
+
+        when (style) {
+            "success" -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    webView.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                }
+                vibrateWaveform(vibrator, longArrayOf(0, 12, 45, 22), intArrayOf(0, 90, 0, 160))
+            }
+            "error" -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    webView.performHapticFeedback(HapticFeedbackConstants.REJECT)
+                }
+                vibrateWaveform(vibrator, longArrayOf(0, 24, 50, 24), intArrayOf(0, 180, 0, 180))
+            }
+            "medium" -> {
+                webView.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                vibrateOneShot(vibrator, 18L, 140)
+            }
+            else -> {
+                webView.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                vibrateOneShot(vibrator, 10L, 70)
+            }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun getVibrator(): Vibrator? {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val manager = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+            manager?.defaultVibrator
+        } else {
+            getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun vibrateOneShot(vibrator: Vibrator?, durationMs: Long, amplitude: Int) {
+        if (vibrator == null || !vibrator.hasVibrator()) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            vibrator.vibrate(VibrationEffect.createOneShot(durationMs, amplitude))
+        } else {
+            vibrator.vibrate(durationMs)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun vibrateWaveform(vibrator: Vibrator?, timings: LongArray, amplitudes: IntArray) {
+        if (vibrator == null || !vibrator.hasVibrator()) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1))
+        } else {
+            vibrator.vibrate(timings, -1)
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -218,11 +320,18 @@ class MainActivity : AppCompatActivity() {
         CookieManager.getInstance().flush()
     }
 
-    inner class OfflineBridge {
+    inner class CampusJsBridge {
         @JavascriptInterface
         fun retry() {
             runOnUiThread {
                 webView.loadUrl(lastFailedUrl)
+            }
+        }
+
+        @JavascriptInterface
+        fun haptic(style: String?) {
+            runOnUiThread {
+                performNativeHaptic(style ?: "light")
             }
         }
     }
