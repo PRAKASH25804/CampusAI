@@ -270,7 +270,7 @@ function ChatContent() {
     <Sidebar>
       <div
         className={`flex ${
-          isApk ? "h-[calc(100dvh-10.5rem)]" : "h-[calc(100vh-8rem)] md:h-[calc(100vh-6rem)]"
+          isApk ? "h-[calc(100dvh-11.5rem)]" : "h-[calc(100vh-8rem)] md:h-[calc(100vh-6rem)]"
         } border border-white/5 rounded-2xl overflow-hidden bg-zinc-900/10 backdrop-blur-md`}
       >
         {/* Chat History Sidebar (Left) */}

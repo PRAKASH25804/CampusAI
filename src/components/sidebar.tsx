@@ -14,9 +14,13 @@ import {
   Menu,
   X,
   GraduationCap,
+  Palette,
+  Sparkles,
 } from "lucide-react";
+import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { isAndroidApp, triggerHaptic } from "@/lib/android-bridge";
+import { openApkCreatorSheet, openApkThemePicker } from "./apk-shell";
 import { Button } from "./ui/button";
 
 interface SidebarProps {
@@ -74,21 +78,36 @@ export function Sidebar({ children }: SidebarProps) {
     <div className="min-h-screen flex flex-col md:flex-row bg-zinc-950 text-zinc-100">
       {/* Mobile Top Bar */}
       {isApk ? (
-        <div className="md:hidden flex items-center justify-between px-4 py-3 bg-zinc-950/95 border-b border-white/5 backdrop-blur-xl sticky top-0 z-40">
-          <Link
-            href="/dashboard"
-            onClick={() => triggerHaptic("light")}
-            className="flex items-center space-x-2.5"
-          >
-            <img src="/icon-192.png" alt="CampusAI Logo" className="h-7 w-7 rounded-lg object-cover" />
-            <span className="font-bold text-lg tracking-wider bg-gradient-to-r from-violet-400 to-indigo-400 bg-clip-text text-transparent">
-              CampusAI
-            </span>
-          </Link>
-          <div className="flex items-center space-x-2">
-            <div className="h-8 w-8 rounded-full bg-violet-600/30 flex items-center justify-center border border-violet-500/20 text-violet-300 font-semibold text-xs">
-              {session?.user?.name ? session.user.name[0].toUpperCase() : "U"}
-            </div>
+        <div className="md:hidden flex items-center justify-between px-4 py-2.5 bg-white/5 border-b border-white/15 backdrop-blur-2xl sticky top-0 z-40 shadow-[inset_0_-1px_0_rgba(255,255,255,0.08)]">
+          <div className="flex items-center space-x-2.5 min-w-0">
+            <Link
+              href="/dashboard"
+              onClick={() => triggerHaptic("light")}
+              className="flex items-center space-x-2"
+            >
+              <img src="/icon-192.png" alt="CampusAI Logo" className="h-7 w-7 rounded-lg object-cover ring-1 ring-white/25" />
+              <span className="font-bold text-base tracking-wide text-white">
+                CampusAI
+              </span>
+            </Link>
+            <button
+              type="button"
+              onClick={openApkCreatorSheet}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/10 border border-white/20 text-[10px] font-medium text-zinc-200 active:scale-95 transition whitespace-nowrap"
+            >
+              <Sparkles className="h-2.5 w-2.5 text-amber-300" />
+              <span>PRAKASH.S</span>
+            </button>
+          </div>
+          <div className="flex items-center space-x-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={openApkThemePicker}
+              aria-label="Change Theme"
+              className="p-2 rounded-full bg-white/10 border border-white/20 text-zinc-100 hover:bg-white/15 active:scale-95 transition"
+            >
+              <Palette className="h-4 w-4" />
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -96,7 +115,7 @@ export function Sidebar({ children }: SidebarProps) {
                 handleLogout();
               }}
               aria-label="Sign Out"
-              className="p-1.5 rounded-lg text-rose-400 hover:bg-rose-950/30 active:scale-95 transition"
+              className="p-2 rounded-full bg-rose-500/15 border border-rose-400/25 text-rose-300 active:scale-95 transition"
             >
               <LogOut className="h-4 w-4" />
             </button>
@@ -209,18 +228,29 @@ export function Sidebar({ children }: SidebarProps) {
         <div
           className={cn(
             "flex-1 z-10 max-w-7xl mx-auto w-full",
-            isApk ? "p-4 pb-24 md:p-10 md:pb-10" : "p-6 md:p-10"
+            isApk ? "p-4 pb-28 md:p-10 md:pb-10" : "p-6 md:p-10"
           )}
         >
-          {children}
+          {isApk ? (
+            <motion.div
+              key={pathname}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.22, ease: "easeOut" }}
+            >
+              {children}
+            </motion.div>
+          ) : (
+            children
+          )}
         </div>
       </main>
 
-      {/* Native-App Bottom Navigation Bar (Android APK only) */}
+      {/* Floating iPhone Liquid-Glass Dock (Android APK only) */}
       {isApk && (
         <nav
           aria-label="App Navigation"
-          className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-zinc-950/95 backdrop-blur-xl border-t border-white/10 px-2 py-1.5 flex items-center justify-around shadow-2xl shadow-black/80"
+          className="md:hidden fixed bottom-3 left-3 right-3 z-40 rounded-3xl bg-white/10 backdrop-blur-2xl border border-white/20 px-1.5 py-1.5 flex items-center justify-around shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_12px_40px_rgba(0,0,0,0.6)]"
         >
           {menuItems.map((item) => {
             const Icon = item.icon;
@@ -231,14 +261,19 @@ export function Sidebar({ children }: SidebarProps) {
                 href={item.href}
                 onClick={() => triggerHaptic("light")}
                 className={cn(
-                  "flex flex-col items-center justify-center py-1.5 px-3 rounded-xl text-[11px] font-medium transition-all active:scale-95",
-                  isActive
-                    ? "text-violet-400 bg-violet-600/15 border border-violet-500/20"
-                    : "text-zinc-500 hover:text-zinc-200 border border-transparent"
+                  "relative flex flex-col items-center justify-center py-1.5 px-3 rounded-2xl text-[11px] font-medium transition-colors active:scale-95",
+                  isActive ? "text-white" : "text-zinc-300/75 hover:text-white"
                 )}
               >
-                <Icon className="h-5 w-5 mb-0.5 shrink-0" />
-                <span>{item.shortName}</span>
+                {isActive && (
+                  <motion.span
+                    layoutId="apkLiquidDockPill"
+                    transition={{ type: "spring", stiffness: 420, damping: 30 }}
+                    className="absolute inset-0 rounded-2xl bg-white/20 border border-white/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)]"
+                  />
+                )}
+                <Icon className="relative z-10 h-5 w-5 mb-0.5 shrink-0" />
+                <span className="relative z-10">{item.shortName}</span>
               </Link>
             );
           })}

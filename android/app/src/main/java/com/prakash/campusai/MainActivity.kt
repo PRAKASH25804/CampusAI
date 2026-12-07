@@ -1,9 +1,13 @@
 package com.prakash.campusai
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -13,6 +17,7 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.view.HapticFeedbackConstants
 import android.view.View
+import android.view.animation.DecelerateInterpolator
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
@@ -22,6 +27,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import android.widget.ProgressBar
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -32,12 +38,16 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 
 class MainActivity : AppCompatActivity() {
 
+    private lateinit var rootContainer: FrameLayout
     private lateinit var webView: WebView
     private lateinit var swipeRefresh: SwipeRefreshLayout
     private lateinit var progressBar: ProgressBar
+    private lateinit var splashOverlay: View
+    private lateinit var splashBrandGroup: View
 
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var isPageLoaded = false
+    private var splashDismissed = false
     private var lastFailedUrl: String = BuildConfig.APP_URL
     private var lastHapticTimeMs: Long = 0L
 
@@ -51,7 +61,7 @@ class MainActivity : AppCompatActivity() {
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
-        val splashScreen = installSplashScreen()
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
@@ -60,16 +70,19 @@ class MainActivity : AppCompatActivity() {
             isAppearanceLightNavigationBars = false
         }
 
-        // Keep splash visible briefly until initial document starts rendering
-        splashScreen.setKeepOnScreenCondition { !isPageLoaded }
-
+        rootContainer = findViewById(R.id.rootContainer)
         webView = findViewById(R.id.webView)
         swipeRefresh = findViewById(R.id.swipeRefresh)
         progressBar = findViewById(R.id.progressBar)
+        splashOverlay = findViewById(R.id.splashOverlay)
+        splashBrandGroup = findViewById(R.id.splashBrandGroup)
 
+        animateSplashEntry()
+        splashOverlay.postDelayed({ dismissSplashOverlay() }, 3500L)
         configureWebView()
         configureSwipeRefresh()
         configureBackNavigation()
+        applyNativeThemeChrome(getSavedTheme())
 
         val targetUrl = intent?.dataString?.takeIf {
             it.startsWith("https://campus-ai-one.vercel.app")
@@ -78,9 +91,41 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState != null) {
             webView.restoreState(savedInstanceState)
             isPageLoaded = true
+            dismissSplashOverlay()
         } else {
             webView.loadUrl(targetUrl)
         }
+    }
+
+    private fun animateSplashEntry() {
+        splashBrandGroup.alpha = 0f
+        splashBrandGroup.scaleX = 0.88f
+        splashBrandGroup.scaleY = 0.88f
+        splashBrandGroup.animate()
+            .alpha(1f)
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(420L)
+            .setInterpolator(DecelerateInterpolator())
+            .start()
+    }
+
+    private fun dismissSplashOverlay() {
+        if (splashDismissed) return
+        splashDismissed = true
+        splashOverlay.postDelayed({
+            splashOverlay.animate()
+                .alpha(0f)
+                .scaleX(1.04f)
+                .scaleY(1.04f)
+                .setDuration(320L)
+                .setListener(object : AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: Animator) {
+                        splashOverlay.visibility = View.GONE
+                    }
+                })
+                .start()
+        }, 280L)
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -116,12 +161,13 @@ class MainActivity : AppCompatActivity() {
                 val host = request.url.host ?: ""
 
                 // Keep main CampusAI pages inside the native app WebView
-                if (host == "campus-ai-one.vercel.app" || host.endsWith(".vercel.app")) {
+                if (host == "campus-ai-one.vercel.app") {
                     return false
                 }
 
-                // Open external links (e.g. GitHub, YouTube demo, LinkedIn) in system browser
+                // Open Portfolio, GitHub, LinkedIn, YouTube, etc. in external browser
                 return try {
+                    performNativeHaptic("light")
                     startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                     true
                 } catch (_: Exception) {
@@ -144,6 +190,7 @@ class MainActivity : AppCompatActivity() {
                 progressBar.visibility = View.GONE
                 CookieManager.getInstance().flush()
                 injectAppViewPolish(view)
+                dismissSplashOverlay()
             }
 
             override fun onReceivedError(
@@ -156,6 +203,7 @@ class MainActivity : AppCompatActivity() {
                     isPageLoaded = true
                     swipeRefresh.isRefreshing = false
                     progressBar.visibility = View.GONE
+                    dismissSplashOverlay()
                     performNativeHaptic("error")
                     view?.loadUrl("file:///android_asset/offline.html")
                 }
@@ -195,15 +243,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun injectAppViewPolish(view: WebView?) {
+        val activeTheme = getSavedTheme()
         val script = """
             (function() {
+              document.documentElement.setAttribute('data-apk-theme', '$activeTheme');
               if (window.__campusApkInjected) return;
               window.__campusApkInjected = true;
-              var style = document.createElement('style');
-              style.textContent =
-                'html, body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: contain; }' +
-                'button, a, nav, [role="button"] { -webkit-user-select: none; user-select: none; }';
-              document.head.appendChild(style);
               document.addEventListener('click', function(e) {
                 var target = e.target && e.target.closest ? e.target.closest('button, a, [role="button"], input[type="submit"], label') : null;
                 if (target && window.CampusBridge && window.CampusBridge.haptic) {
@@ -216,10 +261,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun configureSwipeRefresh() {
-        swipeRefresh.setColorSchemeColors(
-            getColor(R.color.violet_primary),
-            getColor(R.color.indigo_accent)
-        )
         swipeRefresh.setProgressBackgroundColorSchemeColor(getColor(R.color.surface_dark))
         swipeRefresh.setOnRefreshListener {
             performNativeHaptic("light")
@@ -247,6 +288,41 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         })
+    }
+
+    private fun getSavedTheme(): String {
+        val prefs = getSharedPreferences("campusai_prefs", Context.MODE_PRIVATE)
+        return prefs.getString("apk_theme", "glass") ?: "glass"
+    }
+
+    private fun saveTheme(themeId: String) {
+        getSharedPreferences("campusai_prefs", Context.MODE_PRIVATE)
+            .edit()
+            .putString("apk_theme", themeId)
+            .apply()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun applyNativeThemeChrome(themeId: String) {
+        val (bgHex, accentHex, secondaryHex) = when (themeId) {
+            "spiderman" -> Triple("#0B0710", "#EF4444", "#3B82F6")
+            "doomsday" -> Triple("#040907", "#10B981", "#94A3B8")
+            "gta6" -> Triple("#0C0514", "#EC4899", "#06B6D4")
+            "violet" -> Triple("#09090B", "#7C3AED", "#6366F1")
+            else -> Triple("#070A10", "#60A5FA", "#E2E8F0")
+        }
+
+        val bgColor = Color.parseColor(bgHex)
+        val accentColor = Color.parseColor(accentHex)
+        val secondaryColor = Color.parseColor(secondaryHex)
+
+        window.statusBarColor = bgColor
+        window.navigationBarColor = bgColor
+        rootContainer.setBackgroundColor(bgColor)
+        webView.setBackgroundColor(bgColor)
+        splashOverlay.setBackgroundColor(bgColor)
+        progressBar.progressTintList = ColorStateList.valueOf(accentColor)
+        swipeRefresh.setColorSchemeColors(accentColor, secondaryColor)
     }
 
     private fun performNativeHaptic(style: String) {
@@ -332,6 +408,23 @@ class MainActivity : AppCompatActivity() {
         fun haptic(style: String?) {
             runOnUiThread {
                 performNativeHaptic(style ?: "light")
+            }
+        }
+
+        @JavascriptInterface
+        fun getTheme(): String {
+            return getSavedTheme()
+        }
+
+        @JavascriptInterface
+        fun setTheme(themeId: String?) {
+            val valid = when (themeId) {
+                "glass", "spiderman", "doomsday", "gta6", "violet" -> themeId
+                else -> "glass"
+            }
+            saveTheme(valid)
+            runOnUiThread {
+                applyNativeThemeChrome(valid)
             }
         }
     }
