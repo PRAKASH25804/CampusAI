@@ -9,6 +9,9 @@ on:
       - ".github/workflows/build-apk.yml"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     name: Build CampusAI Debug APK
@@ -46,8 +49,10 @@ jobs:
         working-directory: android
         run: gradle assembleDebug --no-daemon
 
-      - name: Rename APK for download
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk CampusAI-debug.apk
+      - name: Package APK and Zip
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk CampusAI-debug.apk
+          python3 -m zipfile -c CampusAI-APK.zip CampusAI-debug.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v7
@@ -55,3 +60,16 @@ jobs:
           name: CampusAI-APK
           path: CampusAI-debug.apk
           retention-days: 30
+
+      - name: Publish Public GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view latest-apk >/dev/null 2>&1; then
+            gh release upload latest-apk CampusAI-debug.apk CampusAI-APK.zip --clobber
+          else
+            gh release create latest-apk CampusAI-debug.apk CampusAI-APK.zip \
+              --target "${{ github.sha }}" \
+              --title "CampusAI Android App (Latest APK)" \
+              --notes "Direct Android APK and ZIP download for CampusAI mobile view."
+          fi
